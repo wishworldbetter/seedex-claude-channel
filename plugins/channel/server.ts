@@ -23,11 +23,16 @@ const SOCK_PATH = process.env.SEEDEX_CHANNEL_SOCK ?? join(homedir(), '.seedex', 
 
 // findClaudePID walks up the process tree until it leaves the chain of
 // claude / claude.exe ancestors, returning the topmost claude pid found.
-// Claude Code has at least two layers (TUI main + worker) so the plugin's
-// direct ppid is usually the worker, not the topmost. We walk up so the
-// pid we report matches what the SessionStart hook reports (which is
-// usually attached to the topmost TUI process).
-function findClaudePID(): number {
+// This is the preferred path — it self-adapts to whatever process layout
+// Claude Code uses internally.
+//
+// Fallback (no claude ancestor found, e.g. the binary was renamed or the
+// plugin was launched by something other than the claude CLI): walk
+// fallbackHops levels up from process.ppid and return whatever we land on.
+// hook calls with hops=1 (the immediate parent is the topmost claude),
+// plugin calls with hops=2 (immediate parent is the worker, grandparent
+// is the topmost claude).
+function findClaudePID(fallbackHops: number): number {
   let topClaudePID = 0
   let pid = process.ppid
   for (let depth = 0; depth < 16; depth++) {
@@ -44,20 +49,34 @@ function findClaudePID(): number {
     if (exe === 'claude' || exe === 'claude.exe') {
       topClaudePID = pid
     } else if (topClaudePID !== 0) {
-      // we just walked off the top of the claude chain
       return topClaudePID
     }
     const next = parseInt(ppidStr, 10)
     if (!next || next === pid) break
     pid = next
   }
-  return topClaudePID || process.ppid
+  if (topClaudePID !== 0) return topClaudePID
+
+  // Fallback: walk a fixed number of hops up from process.ppid.
+  let p = process.ppid
+  for (let i = 1; i < fallbackHops; i++) {
+    try {
+      const ppidStr = execSync(`ps -p ${p} -o ppid=`, { encoding: 'utf-8' }).trim()
+      const next = parseInt(ppidStr, 10) || 0
+      if (!next || next === p || next <= 1) break
+      p = next
+    } catch {
+      break
+    }
+  }
+  return p
 }
 
 const CC_SESSION_ID = process.env.CLAUDE_CODE_SESSION_ID ?? ''
 const CC_PROJECT_DIR = process.env.CLAUDE_PROJECT_DIR ?? process.cwd()
 const PLUGIN_PID = process.pid
-const CLAUDE_PID = findClaudePID()
+// plugin: spawned by claude.exe worker (1 hop) whose parent is TUI (2 hops up from us)
+const CLAUDE_PID = findClaudePID(2)
 
 const mcp = new Server(
   { name: 'seedex', version: '0.1.0' },

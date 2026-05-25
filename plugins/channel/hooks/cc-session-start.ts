@@ -33,7 +33,11 @@ const ATTEMPT_INTERVAL_MS = 200
 // Mirrors the plugin's implementation so plugin and hook always agree on
 // which pid identifies "this Claude Code session" regardless of which
 // internal Claude layer spawned each of them.
-function findClaudePID(): number {
+//
+// Fallback (no claude ancestor found): walk fallbackHops levels up.
+// hook is spawned directly by the topmost TUI process, so hops=1 means
+// process.ppid is the answer.
+function findClaudePID(fallbackHops: number): number {
   let topClaudePID = 0
   let pid = process.ppid
   for (let depth = 0; depth < 16; depth++) {
@@ -56,10 +60,24 @@ function findClaudePID(): number {
     if (!next || next === pid) break
     pid = next
   }
-  return topClaudePID || process.ppid
+  if (topClaudePID !== 0) return topClaudePID
+
+  let p = process.ppid
+  for (let i = 1; i < fallbackHops; i++) {
+    try {
+      const ppidStr = execSync(`ps -p ${p} -o ppid=`, { encoding: 'utf-8' }).trim()
+      const next = parseInt(ppidStr, 10) || 0
+      if (!next || next === p || next <= 1) break
+      p = next
+    } catch {
+      break
+    }
+  }
+  return p
 }
 
-const CLAUDE_PID = findClaudePID()
+// hook: spawned directly by TUI, fallback to ppid (1 hop)
+const CLAUDE_PID = findClaudePID(1)
 
 let raw = ''
 process.stdin.setEncoding('utf8')
