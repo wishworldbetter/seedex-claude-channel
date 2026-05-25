@@ -1,0 +1,6 @@
+{
+  "name": "seedex-claude-channel",
+  "description": "Bridge a Claude Code session into seedex-cli. Channel-only — no embedded daemon. Requires seedex-cli running.",
+  "version": "0.1.0",
+  "keywords": ["channel", "seedex", "mcp"]
+}
