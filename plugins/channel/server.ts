@@ -90,6 +90,7 @@ async function connectDaemon(): Promise<void> {
 
   daemonSocket.write(JSON.stringify({
     type: 'register',
+    label: `${basename(CC_PROJECT_DIR)} · claude ${CLAUDE_PID}`,
     project_dir: CC_PROJECT_DIR,
     cwd: process.cwd(),
     plugin_pid: PLUGIN_PID,
