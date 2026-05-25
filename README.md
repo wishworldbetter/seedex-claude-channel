@@ -21,16 +21,16 @@ Unlike fakechat/telegram/discord, this plugin **does not run its own daemon**. I
 ## Install
 
 ```bash
-claude plugin marketplace add wishworldbetter/seedex-claude-channel
-claude plugin install seedex-claude-channel@seedex-claude-channel
+claude plugin marketplace add wishworldbetter/seedex-claude-plugins
+claude plugin install seedex-claude-channel@seedex-claude-plugins
 ```
 
 ## Run
 
 ```bash
 claude \
-  --channels plugin:seedex-claude-channel@seedex-claude-channel \
-  --dangerously-load-development-channels plugin:seedex-claude-channel@seedex-claude-channel
+  --channels plugin:seedex-claude-channel@seedex-claude-plugins \
+  --dangerously-load-development-channels plugin:seedex-claude-channel@seedex-claude-plugins
 ```
 
 The `--dangerously-load-development-channels` flag is required while this plugin is not on the Anthropic-maintained channel allowlist. See [Claude Code channels research preview](https://code.claude.com/docs/en/channels#research-preview).

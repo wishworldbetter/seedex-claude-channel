@@ -1,5 +1,5 @@
 {
-  "name": "seedex-claude-channel",
+  "name": "seedex-claude-plugins",
   "owner": { "name": "seedex" },
   "plugins": [
     {
