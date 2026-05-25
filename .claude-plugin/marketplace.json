@@ -3,10 +3,10 @@
   "owner": { "name": "seedex" },
   "plugins": [
     {
-      "name": "seedex-claude-channel",
+      "name": "channel",
       "description": "Bridge Claude Code sessions into the seedex-cli daemon. Inbound messages from seedex-cli (iOS, IM, etc.) are pushed into the running Claude Code session as channel notifications.",
       "category": "development",
-      "source": "./plugins/seedex-claude-channel"
+      "source": "./plugins/channel"
     }
   ]
 }

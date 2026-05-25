@@ -22,15 +22,15 @@ Unlike fakechat/telegram/discord, this plugin **does not run its own daemon**. I
 
 ```bash
 claude plugin marketplace add wishworldbetter/seedex-claude-plugins
-claude plugin install seedex-claude-channel@seedex-claude-plugins
+claude plugin install channel@seedex-claude-plugins
 ```
 
 ## Run
 
 ```bash
 claude \
-  --channels plugin:seedex-claude-channel@seedex-claude-plugins \
-  --dangerously-load-development-channels plugin:seedex-claude-channel@seedex-claude-plugins
+  --channels plugin:channel@seedex-claude-plugins \
+  --dangerously-load-development-channels plugin:channel@seedex-claude-plugins
 ```
 
 The `--dangerously-load-development-channels` flag is required while this plugin is not on the Anthropic-maintained channel allowlist. See [Claude Code channels research preview](https://code.claude.com/docs/en/channels#research-preview).
@@ -42,7 +42,7 @@ In practice you'll invoke this through `seedex-cli` itself, which wraps the comm
 ```
 .
 ├── .claude-plugin/marketplace.json
-└── plugins/seedex-claude-channel/
+└── plugins/channel/
     ├── .claude-plugin/plugin.json
     ├── .mcp.json
     ├── server.ts                  # stdio MCP, connects to seedex-cli socket
