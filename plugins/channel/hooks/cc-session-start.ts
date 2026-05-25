@@ -38,7 +38,7 @@ process.stdin.on('end', async () => {
 
   const message = JSON.stringify({
     type: 'cc_session',
-    cc_session_id: sessionId,
+    session_id: sessionId,
     transcript_path: payload?.transcript_path ?? '',
     cwd: payload?.cwd ?? '',
     source: payload?.source ?? '',

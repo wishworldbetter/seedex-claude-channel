@@ -95,7 +95,7 @@ async function connectDaemon(): Promise<void> {
     cwd: process.cwd(),
     plugin_pid: PLUGIN_PID,
     claude_pid: CLAUDE_PID,
-    cc_session_id: CC_SESSION_ID,
+    session_id: CC_SESSION_ID,
   }) + '\n')
 
   process.stderr.write(`seedex-claude-channel: registered (claude_pid=${CLAUDE_PID}, project_dir=${CC_PROJECT_DIR})\n`)
