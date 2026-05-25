@@ -28,13 +28,15 @@ const SOCK_PATH = process.env.SEEDEX_CHANNEL_SOCK ?? join(homedir(), '.seedex', 
 const MAX_ATTEMPTS = 15
 const ATTEMPT_INTERVAL_MS = 200
 
-// findClaudePID walks up the process tree from this hook until it finds an
-// ancestor whose executable basename is exactly "claude" (or "claude.exe").
-// If Claude Code spawns this hook directly, process.ppid already is it; if
-// Claude Code goes through /bin/sh -c "...", we need one or two hops up.
+// findClaudePID walks up the process tree until it leaves the chain of
+// claude / claude.exe ancestors, returning the topmost claude pid found.
+// Mirrors the plugin's implementation so plugin and hook always agree on
+// which pid identifies "this Claude Code session" regardless of which
+// internal Claude layer spawned each of them.
 function findClaudePID(): number {
+  let topClaudePID = 0
   let pid = process.ppid
-  for (let depth = 0; depth < 8; depth++) {
+  for (let depth = 0; depth < 16; depth++) {
     if (pid <= 1) break
     let cmd = ''
     let ppidStr = ''
@@ -45,12 +47,16 @@ function findClaudePID(): number {
       break
     }
     const exe = (cmd.split(/\s+/, 1)[0] || '').split('/').pop() ?? ''
-    if (exe === 'claude' || exe === 'claude.exe') return pid
+    if (exe === 'claude' || exe === 'claude.exe') {
+      topClaudePID = pid
+    } else if (topClaudePID !== 0) {
+      return topClaudePID
+    }
     const next = parseInt(ppidStr, 10)
     if (!next || next === pid) break
     pid = next
   }
-  return process.ppid
+  return topClaudePID || process.ppid
 }
 
 const CLAUDE_PID = findClaudePID()

@@ -13,6 +13,7 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { execSync } from 'child_process'
 import { basename, join } from 'path'
 import { existsSync } from 'fs'
 import { homedir } from 'os'
@@ -20,10 +21,43 @@ import type { Socket } from 'bun'
 
 const SOCK_PATH = process.env.SEEDEX_CHANNEL_SOCK ?? join(homedir(), '.seedex', 'run', 'channel.sock')
 
+// findClaudePID walks up the process tree until it leaves the chain of
+// claude / claude.exe ancestors, returning the topmost claude pid found.
+// Claude Code has at least two layers (TUI main + worker) so the plugin's
+// direct ppid is usually the worker, not the topmost. We walk up so the
+// pid we report matches what the SessionStart hook reports (which is
+// usually attached to the topmost TUI process).
+function findClaudePID(): number {
+  let topClaudePID = 0
+  let pid = process.ppid
+  for (let depth = 0; depth < 16; depth++) {
+    if (pid <= 1) break
+    let cmd = ''
+    let ppidStr = ''
+    try {
+      cmd = execSync(`ps -p ${pid} -o command=`, { encoding: 'utf-8' }).trim()
+      ppidStr = execSync(`ps -p ${pid} -o ppid=`, { encoding: 'utf-8' }).trim()
+    } catch {
+      break
+    }
+    const exe = (cmd.split(/\s+/, 1)[0] || '').split('/').pop() ?? ''
+    if (exe === 'claude' || exe === 'claude.exe') {
+      topClaudePID = pid
+    } else if (topClaudePID !== 0) {
+      // we just walked off the top of the claude chain
+      return topClaudePID
+    }
+    const next = parseInt(ppidStr, 10)
+    if (!next || next === pid) break
+    pid = next
+  }
+  return topClaudePID || process.ppid
+}
+
 const CC_SESSION_ID = process.env.CLAUDE_CODE_SESSION_ID ?? ''
 const CC_PROJECT_DIR = process.env.CLAUDE_PROJECT_DIR ?? process.cwd()
 const PLUGIN_PID = process.pid
-const CLAUDE_PID = process.ppid
+const CLAUDE_PID = findClaudePID()
 
 const mcp = new Server(
   { name: 'seedex', version: '0.1.0' },
